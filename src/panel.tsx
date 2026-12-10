@@ -158,6 +158,7 @@ function dsState(ds: any): { label: string; tone: 'neutral' | 'accent' | 'succes
 function agyState(agy: any): { label: string; tone: 'neutral' | 'accent' | 'success' | 'warning' | 'danger' } {
   if (agy?.status && agy.status.ok === false) return { label: '读取异常', tone: 'danger' }
   if (agy?.status?.quotaError) return { label: '配额异常', tone: 'warning' }
+  if (agy?.active) return { label: '生成中', tone: 'accent' }
   const last = Number(agy?.lastAt || 0)
   if (last && Date.now() - last < 10 * 60 * 1000) return { label: '最近活跃', tone: 'success' }
   return { label: '配额在线', tone: 'accent' }
@@ -301,7 +302,17 @@ export default function Panel() {
   const agyRecent = (agy.recent || []).slice(0, 4)
   const codexRecent = (codex.recent || []).slice(0, 4)
   const dsTps = tpsView(ds.current?.tps ?? ds.tps, ds.lastAt, ds.current?.state === 'generating')
-  const agyTps = tpsView(agy.current?.tps ?? agy.tps, agy.current?.at ?? agy.lastAt)
+  const agyLastAt = Number(agy.current?.at ?? agy.lastAt ?? 0)
+  const agyStepFresh = agyLastAt > 0 && Date.now() - agyLastAt <= TPS_FRESH_MS
+  const agyTps = agy.active && !agyStepFresh
+    ? {
+        text: '生成中',
+        note: Number(agy.current?.tps || 0) > 0
+          ? `上一次 ${tps(agy.current?.tps)} tok/s${agyLastAt ? `（${dayClock(agyLastAt)}）` : ''}`
+          : null,
+        idle: true
+      }
+    : tpsView(agy.current?.tps ?? agy.tps, agyLastAt)
   const codexTps = tpsView(
     codex.current?.tps ?? codex.tps,
     codex.current?.lastAt,
