@@ -64,14 +64,15 @@ function tpsView(
   value: number | null | undefined,
   lastAt: number | null | undefined,
   active = false
-): { text: string; note: string | null } {
+): { text: string; note: string | null; idle: boolean } {
   const n = Number(value || 0)
   const at = Number(lastAt || 0)
   const fresh = active || (at > 0 && Date.now() - at <= TPS_FRESH_MS)
-  if (fresh) return { text: tps(n), note: null }
+  if (fresh) return { text: tps(n), note: null, idle: false }
   return {
-    text: '—',
-    note: n > 0 ? `空闲 · 最近一次 ${tps(n)} tok/s${at ? `（${dayClock(at)}）` : ''}` : null
+    text: '空闲',
+    note: n > 0 ? `最近一次 ${tps(n)} tok/s${at ? `（${dayClock(at)}）` : ''}` : null,
+    idle: true
   }
 }
 
@@ -355,9 +356,11 @@ export default function Panel() {
               <Row justify="between" align="end">
                 <Row gap="xs" align="end">
                   <Heading level={1}>{dsTps.text}</Heading>
-                  <Text size="xs" muted>
-                    tok/s
-                  </Text>
+                  {dsTps.idle ? null : (
+                    <Text size="xs" muted>
+                      tok/s
+                    </Text>
+                  )}
                 </Row>
                 <Badge tone={dsBadge.tone}>{dsBadge.label}</Badge>
               </Row>
@@ -398,9 +401,11 @@ export default function Panel() {
               <Row justify="between" align="end">
                 <Row gap="xs" align="end">
                   <Heading level={1}>{agyTps.text}</Heading>
-                  <Text size="xs" muted>
-                    tok/s
-                  </Text>
+                  {agyTps.idle ? null : (
+                    <Text size="xs" muted>
+                      tok/s
+                    </Text>
+                  )}
                 </Row>
                 <Badge tone={agyBadge.tone}>{agyBadge.label}</Badge>
               </Row>
@@ -446,9 +451,11 @@ export default function Panel() {
               <Row justify="between" align="end">
                 <Row gap="xs" align="end">
                   <Heading level={1}>{codexTps.text}</Heading>
-                  <Text size="xs" muted>
-                    tok/s
-                  </Text>
+                  {codexTps.idle ? null : (
+                    <Text size="xs" muted>
+                      tok/s
+                    </Text>
+                  )}
                 </Row>
                 <Badge tone={codexBadge.tone}>{codexBadge.label}</Badge>
               </Row>
