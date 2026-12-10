@@ -1,0 +1,29 @@
+{
+  "manifestVersion": 2,
+  "id": "orca-pulse",
+  "name": "Orca Pulse",
+  "version": "1.3.3",
+  "description": "DS 和 AGY 的实时用量、额度与花费，常驻 Orca 侧栏。",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "pulse",
+        "title": "Pulse",
+        "icon": "activity",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

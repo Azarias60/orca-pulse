@@ -1,0 +1,10 @@
+# 本地配置与运行数据
+config.json
+data/
+*.log
+.tmp-*
+# Orca 生成的类型
+.orca/
+# 依赖与系统文件
+node_modules/
+.DS_Store

@@ -1,0 +1,8 @@
+{
+  "port": 8787,
+  "pollMs": 1000,
+  "codex": { "quotaRefreshMs": 60000, "historyDays": 7 },
+  "agy": { "quotaRefreshMs": 30000 },
+  "dsh": { "maxBufferMb": 64, "zstdPath": "zstd" },
+  "deepseek": { "balanceRefreshMs": 60000 }
+}
