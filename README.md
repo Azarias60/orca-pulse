@@ -54,7 +54,7 @@ copy config.example.json config.json
 {
   "port": 8787,                 // 后端端口，被占用时改这里
   "codex": { "quotaRefreshMs": 60000 },
-  "agy": { "quotaRefreshMs": 30000 },
+  "agy": { "quotaRefreshMs": 30000, "orcaSessionsDir": "%APPDATA%\\orca\\agy-sessions" },
   "dsh": { "zstdPath": "zstd" }
 }
 ```
@@ -69,7 +69,7 @@ copy config.example.json config.json
 | Codex 额度 | `https://chatgpt.com/backend-api/wham/usage`，用当前账号 `auth.json` 的 token |
 | Banked Reset | 用量接口的 `rate_limit_reset_credits` + `/rate-limit-reset-credits` 明细 |
 | DSH | `$DSH_HOME`（默认 `~/.dsh`）下的 `sessions/**/session.v4.jsonl.zstd`，需要 PATH 里的 `zstd` |
-| AGY | `~/.gemini/antigravity-cli`，额度来自 `agy usage --json` |
+| AGY | `~/.gemini/antigravity-cli` + Orca 的 `%APPDATA%\orca\agy-sessions\<hash>`（每个会话一个 home，自动合并），额度来自 `agy usage --json` |
 | DeepSeek 余额 | `~/.dsh/.credentials.yaml` 中的 API key |
 
 没装 DSH / AGY 也能用，对应卡片为空或提示读取异常，不影响 Codex。

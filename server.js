@@ -54,6 +54,7 @@ function readConfig() {
     },
     agy: {
       home: path.join(USER_HOME, '.gemini', 'antigravity-cli'),
+      orcaSessionsDir: path.join(ORCA_APPDATA, 'agy-sessions'),
       command: process.env.AGY_COMMAND || 'agy',
       quotaRefreshMs: 30000,
       historyDays: 7
@@ -112,6 +113,7 @@ function readConfig() {
     agy: {
       ...raw.agy,
       home: resolvePath(raw.agy.home, defaults.agy.home),
+      orcaSessionsDir: resolvePath(raw.agy.orcaSessionsDir, defaults.agy.orcaSessionsDir),
       quotaRefreshMs: clamp(Number(raw.agy.quotaRefreshMs) || 30000, 5000, 300000),
       historyDays: 7
     },
@@ -201,7 +203,7 @@ function buildSnapshot() {
     generatedAt: now,
     serverTime: new Date(now).toISOString(),
     timeZone: 'Asia/Shanghai',
-    version: '1.3.5',
+    version: '1.3.6',
     ds,
     agy: agySnapshot,
     codex: codexSnapshot,
@@ -282,7 +284,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/health') {
     sendJson(res, 200, {
       ok: Boolean(latest),
-      version: '1.3.5',
+      version: '1.3.6',
       pid: process.pid,
       error: publicStatus(),
       generatedAt: latest ? latest.generatedAt : null

@@ -1,6 +1,6 @@
 {
   "name": "orca-pulse",
-  "version": "1.3.5",
+  "version": "1.3.6",
   "private": true,
   "description": "Orca sidebar dashboard for Codex, DeepSeek Harness and Antigravity usage and quotas",
   "license": "MIT",
