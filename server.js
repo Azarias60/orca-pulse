@@ -201,7 +201,7 @@ function buildSnapshot() {
     generatedAt: now,
     serverTime: new Date(now).toISOString(),
     timeZone: 'Asia/Shanghai',
-    version: '1.3.3',
+    version: '1.3.4',
     ds,
     agy: agySnapshot,
     codex: codexSnapshot,
@@ -282,7 +282,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/health') {
     sendJson(res, 200, {
       ok: Boolean(latest),
-      version: '1.3.3',
+      version: '1.3.4',
       pid: process.pid,
       error: publicStatus(),
       generatedAt: latest ? latest.generatedAt : null

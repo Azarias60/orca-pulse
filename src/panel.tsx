@@ -40,6 +40,41 @@ function tps(value: number | null | undefined): string {
   return n >= 100 ? String(Math.round(n)) : n.toFixed(1)
 }
 
+// TPS 是“最近一次响应”的端到端速度，不是实时流式速度。
+// 超过这个时间没有新活动就不再把它当作当前值显示。
+const TPS_FRESH_MS = 5 * 60 * 1000
+
+function dayClock(at: number | null | undefined): string {
+  if (!at) return ''
+  const date = new Date(Number(at))
+  if (Number.isNaN(date.getTime())) return ''
+  const now = new Date()
+  const hm = date.toLocaleTimeString('zh-CN', {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+  const sameDay = date.getFullYear() === now.getFullYear()
+    && date.getMonth() === now.getMonth()
+    && date.getDate() === now.getDate()
+  return sameDay ? hm : `${date.getMonth() + 1}-${String(date.getDate()).padStart(2, '0')} ${hm}`
+}
+
+function tpsView(
+  value: number | null | undefined,
+  lastAt: number | null | undefined,
+  active = false
+): { text: string; note: string | null } {
+  const n = Number(value || 0)
+  const at = Number(lastAt || 0)
+  const fresh = active || (at > 0 && Date.now() - at <= TPS_FRESH_MS)
+  if (fresh) return { text: tps(n), note: null }
+  return {
+    text: '—',
+    note: n > 0 ? `空闲 · 最近一次 ${tps(n)} tok/s${at ? `（${dayClock(at)}）` : ''}` : null
+  }
+}
+
 function money(value: number | null | undefined, digits = 2): string {
   return `¥${Number(value || 0).toFixed(digits)}`
 }
@@ -264,6 +299,13 @@ export default function Panel() {
   const dsRecent = (ds.recent || []).slice(0, 4)
   const agyRecent = (agy.recent || []).slice(0, 4)
   const codexRecent = (codex.recent || []).slice(0, 4)
+  const dsTps = tpsView(ds.current?.tps ?? ds.tps, ds.lastAt, ds.current?.state === 'generating')
+  const agyTps = tpsView(agy.current?.tps ?? agy.tps, agy.current?.at ?? agy.lastAt)
+  const codexTps = tpsView(
+    codex.current?.tps ?? codex.tps,
+    codex.current?.lastAt,
+    codex.current?.state === 'working'
+  )
 
   return (
     <Stack gap="sm">
@@ -312,13 +354,18 @@ export default function Panel() {
             <Stack gap="sm">
               <Row justify="between" align="end">
                 <Row gap="xs" align="end">
-                  <Heading level={1}>{tps(ds.current?.tps ?? ds.tps)}</Heading>
+                  <Heading level={1}>{dsTps.text}</Heading>
                   <Text size="xs" muted>
                     tok/s
                   </Text>
                 </Row>
                 <Badge tone={dsBadge.tone}>{dsBadge.label}</Badge>
               </Row>
+              {dsTps.note ? (
+                <Text size="xs" muted>
+                  {dsTps.note}
+                </Text>
+              ) : null}
               <Text size="xs" muted truncate>
                 {ds.current?.model || ds.model || 'deepseek-flash'} · step {ds.current?.step ?? '—'}
                 {ds.current?.elapsedMs ? ` · ${inDuration(ds.current.elapsedMs / 1000)}` : ''}
@@ -350,13 +397,18 @@ export default function Panel() {
             <Stack gap="sm">
               <Row justify="between" align="end">
                 <Row gap="xs" align="end">
-                  <Heading level={1}>{tps(agy.current?.tps ?? agy.tps)}</Heading>
+                  <Heading level={1}>{agyTps.text}</Heading>
                   <Text size="xs" muted>
                     tok/s
                   </Text>
                 </Row>
                 <Badge tone={agyBadge.tone}>{agyBadge.label}</Badge>
               </Row>
+              {agyTps.note ? (
+                <Text size="xs" muted>
+                  {agyTps.note}
+                </Text>
+              ) : null}
               <Text size="xs" muted truncate>
                 {agy.current?.model || agy.model || 'gemini'} · step {agy.current?.step ?? '—'}
               </Text>
@@ -393,13 +445,18 @@ export default function Panel() {
             <Stack gap="sm">
               <Row justify="between" align="end">
                 <Row gap="xs" align="end">
-                  <Heading level={1}>{tps(codex.current?.tps ?? codex.tps)}</Heading>
+                  <Heading level={1}>{codexTps.text}</Heading>
                   <Text size="xs" muted>
                     tok/s
                   </Text>
                 </Row>
                 <Badge tone={codexBadge.tone}>{codexBadge.label}</Badge>
               </Row>
+              {codexTps.note ? (
+                <Text size="xs" muted>
+                  {codexTps.note}
+                </Text>
+              ) : null}
               <Text size="xs" muted truncate>
                 {codex.current?.model || codex.model || 'codex'} · resp {codex.current?.step ?? '—'}
               </Text>
