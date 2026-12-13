@@ -223,7 +223,9 @@ function Quota({ bucket, label }: { bucket: any; label: string }) {
       </Row>
       <Progress label={label} labelHidden value={pct} />
       <Text size="xs" muted>
-        {bucket?.disabled ? '当前模型组未启用' : `重置 ${inDuration(bucket?.resetInSec)} · 已用 ${Number(bucket?.usedPct || 0).toFixed(1)}%`}
+        {bucket?.disabled
+          ? '当前模型组未启用'
+          : `重置 ${bucket?.resetLabel || (bucket?.resetInSec != null ? inDuration(bucket.resetInSec) : '—')} · 已用 ${Number(bucket?.usedPct || 0).toFixed(1)}%`}
       </Text>
     </Stack>
   )
@@ -318,6 +320,8 @@ export default function Panel() {
     codex.current?.lastAt,
     codex.current?.state === 'working'
   )
+  const geminiWeb = snapshot?.geminiWeb || null
+  const geminiWindows = orderWindows(geminiWeb?.windows)
 
   return (
     <Stack gap="sm">
@@ -454,6 +458,57 @@ export default function Panel() {
               <Text size="xs" muted>
                 今日 {agyToday.steps || 0} 次 · {compact(agyToday.total)} tokens · 缓存 {compact(agyToday.cacheRead)}
               </Text>
+            </Stack>
+          </Card>
+
+          <Card title="Gemini · Web" description="网页端额度 · 调试版 Chrome">
+            <Stack gap="sm">
+              {geminiWeb?.ok ? (
+                <>
+                  <Row justify="between" align="end">
+                    <Text size="sm" weight="medium">
+                      计划 {geminiWeb.plan || '—'}
+                    </Text>
+                    <Badge tone={geminiWeb.stale ? 'warning' : 'success'}>
+                      {geminiWeb.stale ? '缓存' : '已连接'}
+                    </Badge>
+                  </Row>
+                  {geminiWeb.email ? (
+                    <Text size="xs" muted truncate>
+                      账号 {maskEmail(geminiWeb.email)}
+                    </Text>
+                  ) : null}
+                  {geminiWindows.length ? (
+                    <Stack gap="xs">
+                      {geminiWindows.map((bucket: any) => (
+                        <Quota
+                          key={`${bucket?.label || 'quota'}:${bucket?.windowMinutes || 0}`}
+                          bucket={bucket}
+                          label={bucket?.label || '额度'}
+                        />
+                      ))}
+                    </Stack>
+                  ) : (
+                    <Text size="xs" muted>
+                      没有解析到额度窗口。
+                    </Text>
+                  )}
+                  <Text size="xs" muted>
+                    网页端读取 · 更新 {clock(geminiWeb.fetchedAt)}
+                  </Text>
+                </>
+              ) : (
+                <Callout tone="warning" title="Gemini 网页端未连接" icon="warning">
+                  <Stack gap="xs">
+                    <Text size="sm">
+                      {snapshot?.geminiWebError || '需要调试版 Chrome（9222）在运行。'}
+                    </Text>
+                    <Text size="xs" muted>
+                      先运行 gemlatch 的 start-delegate.bat，再点右上角刷新。
+                    </Text>
+                  </Stack>
+                </Callout>
+              )}
             </Stack>
           </Card>
 

@@ -7,6 +7,7 @@ const http = require('http');
 const { DshCollector } = require('./lib/dsh');
 const { AgyCollector } = require('./lib/agy');
 const { CodexCollector, CodexQuota } = require('./lib/codex');
+const { GeminiWebQuota } = require('./lib/gemini');
 const { DeepSeekBalance } = require('./lib/deepseek');
 const { normalizePricing } = require('./lib/pricing');
 const { resolvePath, clamp } = require('./lib/util');
@@ -73,6 +74,11 @@ function readConfig() {
       apiBase: 'https://api.deepseek.com',
       historyPath: path.join(ROOT, 'data', 'deepseek-balance.json')
     },
+    geminiWeb: {
+      cdpUrl: process.env.GEMINI_WEB_CDP || 'http://127.0.0.1:9222',
+      usageUrl: 'https://gemini.google.com/usage',
+      refreshMs: 300000
+    },
     pricing: {
       currency: 'CNY',
       offPeakMultiplier: 0.5,
@@ -98,6 +104,7 @@ function readConfig() {
     agy: { ...defaults.agy, ...(fileConfig.agy || {}) },
     codex: { ...defaults.codex, ...(fileConfig.codex || {}) },
     deepseek: { ...defaults.deepseek, ...(fileConfig.deepseek || {}) },
+    geminiWeb: { ...defaults.geminiWeb, ...(fileConfig.geminiWeb || {}) },
     pricing: { ...defaults.pricing, ...(fileConfig.pricing || {}) }
   };
   const dshHome = resolvePath(raw.dsh.home, defaults.dsh.home);
@@ -132,6 +139,12 @@ function readConfig() {
       historyPath: resolvePath(raw.deepseek.historyPath, defaults.deepseek.historyPath),
       balanceRefreshMs: clamp(Number(raw.deepseek.balanceRefreshMs) || 60000, 15000, 600000)
     },
+    geminiWeb: {
+      ...raw.geminiWeb,
+      cdpUrl: String(raw.geminiWeb.cdpUrl || defaults.geminiWeb.cdpUrl),
+      usageUrl: raw.geminiWeb.usageUrl || defaults.geminiWeb.usageUrl,
+      refreshMs: clamp(Number(raw.geminiWeb.refreshMs) || 300000, 60000, 1800000)
+    },
     pricing: normalizePricing(raw.pricing)
   };
 }
@@ -142,6 +155,7 @@ const dsh = new DshCollector(config.dsh, pricing);
 const agy = new AgyCollector(config.agy, pricing);
 const codex = new CodexCollector(config.codex);
 const codexQuota = new CodexQuota(config.codex);
+const geminiWeb = new GeminiWebQuota(config.geminiWeb);
 const balance = new DeepSeekBalance(config.deepseek);
 
 function mergeDaily(dsDaily, agyDaily, codexDaily) {
@@ -203,10 +217,12 @@ function buildSnapshot() {
     generatedAt: now,
     serverTime: new Date(now).toISOString(),
     timeZone: 'Asia/Shanghai',
-    version: '1.3.7',
+    version: '1.4.0',
     ds,
     agy: agySnapshot,
     codex: codexSnapshot,
+    geminiWeb: geminiWeb.get(),
+    geminiWebError: geminiWeb.getError(),
     timeline,
     daily: mergeDaily(ds.daily, agySnapshot.daily, codexSnapshot.daily),
     status: {
@@ -224,6 +240,7 @@ function buildSnapshot() {
       pollMs: config.pollMs,
       quotaRefreshMs: config.agy.quotaRefreshMs,
       balanceRefreshMs: config.deepseek.balanceRefreshMs,
+      geminiWebCdp: config.geminiWeb.cdpUrl,
       pricing: {
         currency: pricing.currency,
         offPeakMultiplier: pricing.offPeakMultiplier,
@@ -276,6 +293,7 @@ const server = http.createServer((req, res) => {
     balance.refresh(true);
     agy.refreshQuota();
     codexQuota.refresh(true);
+    geminiWeb.refresh(true);
     tick();
     sendJson(res, 200, { ok: true, snapshot: latest });
     return;
@@ -284,7 +302,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/health') {
     sendJson(res, 200, {
       ok: Boolean(latest),
-      version: '1.3.7',
+      version: '1.4.0',
       pid: process.pid,
       error: publicStatus(),
       generatedAt: latest ? latest.generatedAt : null
@@ -309,6 +327,7 @@ setInterval(tick, config.pollMs);
 setInterval(() => balance.refresh(), Math.min(config.deepseek.balanceRefreshMs, 60000));
 setInterval(() => agy.refreshQuota(), config.agy.quotaRefreshMs);
 setInterval(() => codexQuota.refresh(), config.codex.quotaRefreshMs);
+setInterval(() => geminiWeb.refresh(), config.geminiWeb.refreshMs);
 setInterval(() => {
   if (sourceStamp() === BOOT_STAMP) return;
   console.log('\n[server] 检测到后端代码更新，退出以便插件加载新版本…');
@@ -323,10 +342,12 @@ server.listen(config.port, '127.0.0.1', () => {
   console.log(`  DS:   ${config.dsh.home}`);
   console.log(`  AGY:  ${config.agy.home}`);
   console.log(`  Codex: ${config.codex.home}`);
+  console.log(`  Gemini Web: ${config.geminiWeb.cdpUrl}`);
   console.log('  Ctrl+C 停止');
   console.log('');
   balance.refresh(true);
   agy.refreshQuota();
+  geminiWeb.refresh(true);
   tick();
 });
 

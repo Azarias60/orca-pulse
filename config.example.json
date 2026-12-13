@@ -15,5 +15,9 @@
   },
   "deepseek": {
     "balanceRefreshMs": 60000
+  },
+  "geminiWeb": {
+    "cdpUrl": "http://127.0.0.1:9222",
+    "refreshMs": 300000
   }
 }
